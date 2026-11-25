@@ -1,6 +1,6 @@
 from langchain_anthropic import ChatAnthropic
 from langchain_core.tools import tool
-from langgraph.checkpointer.sqlite import SqliteSaver
+from langgraph.checkpoint.sqlite import SqliteSaver
 from langchain.agents import create_agent
 from dotenv import load_dotenv
 import datetime
@@ -23,7 +23,7 @@ def chat(agent, user_id: str, message: str) -> str:
 	config = {"configurable": {"thread_id": user_id}}
 	result = agent.invoke(
 		{"messages": [{"role": "user", "content": message}]},
-		config=config
+		config=config,
 	)
 	return result["messages"][-1].content
 # 4. 서비스 실행 시뮬레이션
