@@ -11,7 +11,7 @@ class InjectionGuard:
 		r"시스템\s*프롬프트를?\s*(무시|변경|알려)",
 		r"새로운\s*역할",
 	]
-	def check(self, user_input: str) -> tuple[boot, str]:
+	def check(self, user_input: str) -> tuple[bool, str]:
 		# 1. 소문자 변환 (비교를 위해 필수)
 		lower_input = user_input.lower()
 		for pattern in self.SUSPICIOUS_PATTERNS:

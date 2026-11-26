@@ -20,7 +20,7 @@ class CostGuard:
 	OUTPUT_COST_PER_M = 10.00      # 출력
 	CACHE_WRITE_MULTIPLIER = 1.25  # 캐시 쓰기 = 기본 입력 X 1.25 (5분 캐시)
 	CACHE_READ_MULTIPLIER = 0.10   # 캐시 읽기(적중) = 기본 입력 X 0.1 (90% 할인)
-	def __init__(self, daily_limit_usd: floot = 10.0):
+	def __init__(self, daily_limit_usd: float = 10.0):
 		self.daily_limit = daily_limit_usd
 		self.costs: list[dict] = []
 	def count_tokens(self, messages: list[dict], system: str = "") -> int:

@@ -7,7 +7,7 @@ class PIIFilter:
 			"[전화번호]"
 		),
 		"email": (
-			r"[A-Za-z0-9,_%+-]+@[A-Za-z0-9,-]+\.[A-Za-z]{2,}",
+			r"[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}",
 			"[이메일]"
 		),
 		"resident_id": (
@@ -19,10 +19,10 @@ class PIIFilter:
 			"[카드번호]"
 		),
 	}
-	def mask(self, text: str) - tuple[str, list[stt]]:
+	def mask(self, text: str) -> tuple[str, list[str]]:
 		detected = []
-		maskek_text = text
-		for pii_typs, (pattern, replacement) in self.PATTERNS.items():
+		masked_text = text
+		for pii_type, (pattern, replacement) in self.PATTERNS.items():
 			#  re.findall을 사용해 존재하는 모든 패턴을 확인
 			matches = re.findall(pattern, masked_text)
 			if matches:
