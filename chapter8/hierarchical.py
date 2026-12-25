@@ -40,6 +40,9 @@ class DevTeamState(TeamState):
 class OrchestratorDecision(BaseModel):
 	reasoning: str
 	next_team: Literal["research_team", "dev_team", "FINISH"]
+class ResearchRouteDecision(BaseModel):
+	reasoning: str
+	next_worker: Literal["searcher", "analyzer"]
 # 리뷰 판단(진짜 LLM 결정이 일어나는 지점)
 class ReviewResult(BaseModel):
 	approved: bool = Field(
@@ -200,6 +203,7 @@ def build_dev_team():
 			for tc in response.tool_calls:
 				log("coder", "TOOL", f'{tc["name"]}({tc["args"]})', depth=1)
 				result = write_code.invoke(tc["args"])
+				produced.append(str(result))     # JS 추가
 				new_messages.append({
 					"role": "tool",
 					"tool_call_id": tc["id"],
