@@ -1,0 +1,7 @@
+langgraph
+langchain-anthropic
+requests                  # 슬랙 Webhook, 카카오 메시지 API 호출
+python-dotenv             # .env 값 관리
+finance-datareader        # KRX, 해외 지수, 환율, 개별 종목 (오픈소스, API 키 불필요)
+feedparser                # 구글 뉴스 RSS 파싱 (오픈소스)
+APScheduler               # 매일 아침 자동 실행
