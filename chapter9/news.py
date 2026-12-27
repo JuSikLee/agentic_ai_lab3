@@ -1,6 +1,7 @@
 import calender, urllib.parse
 from config import NEWS_RSS
 from datetime import datetime, timezone
+from common import with_retry
 import feedparser
 def _is_recent(entry, hours: int = 24) -> bool:
 	"""발행 시각이 최근 hours 시간 이내인지 확인 (긴밤 뉴스만 추리기)"""
@@ -9,6 +10,7 @@ def _is_recent(entry, hours: int = 24) -> bool:
 		return True   # 시각 정보가 없으면 일단 포함
 	published = datetime.fromtimestamp(calender.timegm(pp), tz=timezone.utc)
 	return (datetime.now(timezone.utc) - published).total_seconds() <= hours * 3600
+@with_retry(tries=2, delay=2.0)
 def fetch_news(keyword: str, max_items: int = 3) -> list:
 	url = NEWS_RSS.format(q=urllib.parse.quote(keyword))
 	feed = feedparser.parse(url)
