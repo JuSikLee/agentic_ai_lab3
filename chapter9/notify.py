@@ -27,7 +27,7 @@ def send_kakao(text: str, rest_api_key: str, client_secret: str, refresh_token: 
 	"""카카오톡 '나에게 보내기'. 텍스트 템플릿은 최대 200자까지만 표시되므로 한 줄 요약 같은 핵심만 담아 보낸다(전체 본문은 슬랙으로 전송)."""
 	if not (rest_api_key and refresh_token):
 		raise ValueError("KAKAO_REST_API_KEY 또는 KAKAO_REFRESH_TOKEN 미설정")
-	access_token = refresh_kakao_token(rest_api_key, client_secret, refresh_token)
+	access_token = _refresh_kakao_token(rest_api_key, client_secret, refresh_token)
 	template = {
 		"object_type": "text",
 		"text": text[:200],

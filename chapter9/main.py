@@ -25,7 +25,7 @@ class BriefingState(TypedDict):
 # 1) 지표 수집 노드
 def collect_indicators(state: BriefingState) -> dict:
 	log.info("1) 지표 수집 시작")
-	out, error = {}, []
+	out, errors = {}, []
 	for name, symbol in INDEX_SYMBOLS.items():
 		try:
 			out[name] = fetch_index(symbol)
@@ -132,12 +132,12 @@ def send_briefing(state: BriefingState) -> dict:
 	# 슬랙에는 전체 브리핑을, 카카오톡에는 한 줄 요약(≤200자)
 	try:
 		send_slack(body, SLACK_WEBHOOK_URL)
-		states["slack"] = "ok"
+		status["slack"] = "ok"
 	except Exception as e:
-		states["slack"] = f"fail: {e}"
+		status["slack"] = f"fail: {e}"
 		log.error("슬랙 전송 실패: %s", e)
 	try:
-		send_kakao(_kakao_digest(body, state["target_date"]), KAKAO_REST_API_KEY, KAKAO_REFRESH_TOKEN)
+		send_kakao(_kakao_digest(body, state["target_date"]), KAKAO_REST_API_KEY, KAKAO_CLIENT_SECRET, KAKAO_REFRESH_TOKEN)
 		status["kakao"] = "ok"
 	except Exception as e:
 		status["kakao"] = f"fail: {e}"
