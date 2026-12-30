@@ -20,7 +20,7 @@ def _refresh_kakao_token(rest_api_key: str, client_secret: str, refresh_token: s
 		"refresh_token": refresh_token,
 		"client_secret": client_secret
 	}
-	r = requests.port(KAKAO_TOKEN_URL, data=data, timeout=10)
+	r = requests.post(KAKAO_TOKEN_URL, data=data, timeout=10)
 	r.raise_for_status()
 	return r.json()["access_token"]
 def send_kakao(text: str, rest_api_key: str, client_secret: str, refresh_token: str) -> None:

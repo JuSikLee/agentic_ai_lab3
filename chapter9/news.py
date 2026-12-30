@@ -1,4 +1,4 @@
-import calender, urllib.parse
+import calendar, urllib.parse
 from config import NEWS_RSS
 from datetime import datetime, timezone
 from common import with_retry
@@ -8,7 +8,7 @@ def _is_recent(entry, hours: int = 24) -> bool:
 	pp = entry.get("published_parsed")
 	if not pp:
 		return True   # 시각 정보가 없으면 일단 포함
-	published = datetime.fromtimestamp(calender.timegm(pp), tz=timezone.utc)
+	published = datetime.fromtimestamp(calendar.timegm(pp), tz=timezone.utc)
 	return (datetime.now(timezone.utc) - published).total_seconds() <= hours * 3600
 @with_retry(tries=2, delay=2.0)
 def fetch_news(keyword: str, max_items: int = 3) -> list:

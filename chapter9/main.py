@@ -36,7 +36,7 @@ def collect_indicators(state: BriefingState) -> dict:
 			out[name] = None          # 실패는 None으로 남겨 둠(지어내지 않음)
 			errors.append(f"지표 {name} 실패: {e}")
 			log.warning("  %s 수집 실패: %s", name, e)
-	return {"indicators": out, "errors": errors}
+	return {"indicators": out, "errors": error}
 # 2) 관심 종목 점검 노드
 def check_watchlist(state: BriefingState) -> dict:
 	log.info("2) 관심 종목 점검 시작")
@@ -80,7 +80,7 @@ SYSTEM = """당신은 증권사 리서치 데스크의 애널리스트입니다.
 2. '수집 실패' 항목은 추정하지 말고 '데이터 미수집'으로 명시하세요.
 3. 사실과 해석을 구분하세요.
 4. 바쁜 영업점 직원이 5분 안에 훑도록 간결한 한국어로 작성하세요."""
-USER_TMPL = """오늘 날씨: {date}
+USER_TMPL = """오늘 날짜: {date}
 아래 데이터만 사용해 브리핑을 작성하세요. 다음 마크다운 구조를 그대로 따르세요.
 # {date} 모닝 마켓 브리핑
 ## 한 줄 요약
@@ -103,3 +103,77 @@ def write_briefing(state: BriefingState) -> dict:
 	text = res.content if isinstance(res.content, str) else "".join(b.get("text", "") for b in res.content if isinstance(b, dict)
 	)
 	return {"briefing_md": text.strip()}
+
+### [전송]
+# 5) 전송 노드
+def _kakao_digest(briefing_md: str, date: str) -> str:
+	"""브리핑에서 '한 줄 요약' 섹션만 뽑아 카카오용 단문(≤200자)으로 만든다"""
+	summary, capture = [], False
+	for ln in briefing_md.splitlines():
+		if ln.strip().startswith("## 한 줄 요약"):
+			capture = True
+			continue
+		if capture:
+			if ln.strip().startswith("##"):          # 다음 섹션 시작 > 종료
+				break
+			if ln.strip():
+				summary.append(ln.strip())
+	if summary:
+		return f"[모닝브리핑] {date}\n{' '.join(summary)}"[:200]
+	return f"[모닝브리핑] {date} 브리핑 도착 - 전체는 슬랙에서 확인하세요. "[:200]
+def send_briefing(state: BriefingState) -> dict:
+	log.info("5) 전송 시작")
+	body = state["briefing_md"]
+	# 수집 단계에서 누적된 경고가 있으면 본문 끝에 붙인다
+	if state.get("errors"):
+		body += ("\n\n---\n_데이터 수집 경고_\n" + "\n".join(f"- {e}" for e in state["errors"]))
+	status = {}
+	# 한 채널이 실패해도 다른 채널은 계속 시도
+	# 슬랙에는 전체 브리핑을, 카카오톡에는 한 줄 요약(≤200자)
+	try:
+		send_slack(body, SLACK_WEBHOOK_URL)
+		states["slack"] = "ok"
+	except Exception as e:
+		states["slack"] = f"fail: {e}"
+		log.error("슬랙 전송 실패: %s", e)
+	try:
+		send_kakao(_kakao_digest(body, state["target_date"]), KAKAO_REST_API_KEY, KAKAO_REFRESH_TOKEN)
+		status["kakao"] = "ok"
+	except Exception as e:
+		status["kakao"] = f"fail: {e}"
+		log.error("카카오 전송 실패: %s", e)
+	return {"delivery": status}
+
+### [그래프 연결과 실행]
+# 그래프 조립 - 5단계 순차(선행) 워크플로
+def build_graph():
+	wf = StateGraph(BriefingState)
+	wf.add_node("collect_indicators", collect_indicators)
+	wf.add_node("check_watchlist", check_watchlist)
+	wf.add_node("collect_news", collect_news)
+	wf.add_node("write_briefing", write_briefing)
+	wf.add_node("send_briefing", send_briefing)
+	wf.add_edge(START, "collect_indicators")
+	wf.add_edge("collect_indicators", "check_watchlist")
+	wf.add_edge("check_watchlist", "collect_news")
+	wf.add_edge("collect_news", "write_briefing")
+	wf.add_edge("write_briefing", "send_briefing")
+	wf.add_edge("send_briefing", END)
+	return wf.compile()
+def run(target_date: str | None = None) -> dict:
+	graph = build_graph()
+	today = target_date or datetime.now().strftime("%Y-%m-%d")
+	return graph.invoke({
+		"target_date": today,
+		"indicators": {}, "stocks": [], "news": [],
+		"briefing_md": "", "errors": [], "delivery": {},
+	})
+if __name__ == "__main__":
+	result = run()
+	print("===== 생성된 브리핑 =====\n")
+	print(result["briefing_md"])
+	print("\n전송 상태:", result["delivery"])
+	if result["errors"]:
+		print("\n경고:")
+		for e in result["errors"]:
+			print(" -", e)

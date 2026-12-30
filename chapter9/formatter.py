@@ -7,7 +7,7 @@ def serialize_for_llm(indicators: dict, stocks: list, news: list) -> str:
 	'수집 실패'를 그대로 표시해, LLM이 빈 값을 지어내지 않도록 한다"""
 	lines = ["[시장 지표]"]
 	for name, d in indicators.items():
-		if not id:
+		if not d:
 			lines.append(f"- {name}: 수집 실패")
 		else:
 			lines.append(
@@ -22,11 +22,11 @@ def serialize_for_llm(indicators: dict, stocks: list, news: list) -> str:
 			lines.append(
 				f"- {s['name']}({s['code']}): {fmt(s['last'])} "
 				f"({sign(s['change'])}{fmt(abs(s['pct']))}%), "
-				f"5일선 대비 {fmt(s['vs_ma5'])}%
+				f"5일선 대비 {fmt(s['vs_ma5'])}%"
 			)
 	lines.append("\n[뉴스]")
 	if not news:
 		lines.append("- 최근 24시간 내 수집된 뉴스 없음")
-	for n in name:
+	for n in news:
 		lines.append(f"- [{n['keyword']}] {n['title']} ({n['source']})")
 	return "\n".join(lines)

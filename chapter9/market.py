@@ -3,9 +3,9 @@ import FinanceDataReader as fdr
 def _read_closes(symbol: str, lookback_days: int = 12):
 	"""심볼의 최근 종가 시리즈를 반환. 휴장일/주말이 섞여 있어도
 	실제 거래가 있던 날의 종가만 dropna로 추출"""
-	start = (datetime.now() - timedelta(days=lookback_days).strftime("%Y-%m-%d")
+	start = (datetime.now() - timedelta(days=lookback_days)).strftime("%Y-%m-%d")
 	df = fdr.DataReader(symbol, start)
-	if df is None of df.empty or "Close" not in df.columns:
+	if df is None or df.empty or "Close" not in df.columns:
 		raise ValueError(f"{symbol}: 응답에 종가(Close)가 없음")
 	closes = df["Close"].dropna()
 	if len(closes) < 2:
