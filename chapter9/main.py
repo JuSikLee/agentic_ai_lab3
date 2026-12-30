@@ -36,7 +36,7 @@ def collect_indicators(state: BriefingState) -> dict:
 			out[name] = None          # 실패는 None으로 남겨 둠(지어내지 않음)
 			errors.append(f"지표 {name} 실패: {e}")
 			log.warning("  %s 수집 실패: %s", name, e)
-	return {"indicators": out, "errors": error}
+	return {"indicators": out, "errors": errors}
 # 2) 관심 종목 점검 노드
 def check_watchlist(state: BriefingState) -> dict:
 	log.info("2) 관심 종목 점검 시작")
@@ -177,3 +177,13 @@ if __name__ == "__main__":
 		print("\n경고:")
 		for e in result["errors"]:
 			print(" -", e)
+
+### [실행과 디버깅]
+# 디버깅용: 노드가 끝날 때마다 어떤 State가 바뀌는지 실시간으로 볼 수 있다.
+graph = build_graph()
+init = {"target_date": "2026-12-30", "indicators": {}, "stocks": [],
+		"news": [], "briefing_md": "", "errors": [], "delivery": {}}
+for event in graph.stream(init, stream_mode="updates"):
+	for node_name, update in event.items():
+		keys = list(update.keys())
+		print(f"[완료] {node_name} > 갱신된 필드: {keys}")

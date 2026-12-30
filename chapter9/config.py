@@ -1,8 +1,8 @@
 import os
 from dotenv import load_dotenv
 SCRIPT_DIR = os.path.dirname(os.path.abspath(__file__))
-ENV_PATH = os.path.join(SCRIPT_DIR, '.env')
-load_dotenv(dotenv_path=ENV_PATH)
+ENV_PATH = os.path.join(SCRIPT_DIR, '..', '.env')
+load_dotenv(dotenv_path=ENV_PATH, override=True)
 # 시장 지표: 표시명 FinanceDataReader → 심볼
 INDEX_SYMBOLS = {
 	"KOSPI":   "KS11",      # 코스피 지수
