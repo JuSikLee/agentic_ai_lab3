@@ -26,7 +26,7 @@ def serialize_for_llm(indicators: dict, stocks: list, news: list) -> str:
 			)
 	lines.append("\n[뉴스]")
 	if not news:
-		lines.append("- 최근 24시간 내 수집된 뉴스 없음")
+		lines.append("- 최근 수집된 뉴스 없음")
 	for n in news:
 		lines.append(f"- [{n['keyword']}] {n['title']} ({n['source']})")
 	return "\n".join(lines)

@@ -3,8 +3,12 @@ from config import NEWS_RSS
 from datetime import datetime, timezone
 from common import with_retry
 import feedparser
-def _is_recent(entry, hours: int = 24) -> bool:
+def _lookback_hours() -> int:
+	"""월요일에는 금요일 장 마감 이후 뉴스까지 보도록 72시간"""
+	return 72 if datetime.now().weekday() == 0 else 24
+def _is_recent(entry, hours: int | None = None) -> bool:
 	"""발행 시각이 최근 hours 시간 이내인지 확인 (긴밤 뉴스만 추리기)"""
+	hours = hours or _lookback_hours()
 	pp = entry.get("published_parsed")
 	if not pp:
 		return True   # 시각 정보가 없으면 일단 포함

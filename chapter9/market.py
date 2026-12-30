@@ -1,4 +1,6 @@
 from datetime import datetime, timedelta
+from config import WATCHLIST
+from common import log
 import FinanceDataReader as fdr
 def _read_closes(symbol: str, lookback_days: int = 12):
 	"""심볼의 최근 종가 시리즈를 반환. 휴장일/주말이 섞여 있어도
@@ -40,3 +42,25 @@ def fetch_stock(code: str) -> dict:
 		"vs_ma5": (last / ma5 - 1) * 100 if ma5 else 0.0,
 		"asof": closes.index[-1].strftime("%Y-%m-%d"),
 	}
+
+### [관심 종목 동적 갱신]
+def expand_watchlist(top_n: int = 3) -> list:
+	"""기존 관심 종목에 그날 크게 움직인(급등·급락) KOSPI 종목을 더한다."""
+	base = list(WATCHLIST)
+	try:
+		snap = fdr.StockListing("KOSPI")
+		# 등락률(%) 컬럼. 'Changes'는 등락금액이므로 후보에 넣지 않는다
+		rate_col = next((c for c in ("ChangesRatio", "ChagesRatio") if c in snap.columns), None)
+		if rate_col is None:
+			log.warning("  등락률 컬럼 없음: 기존 목록만 사용")
+			return base
+		# 급락도 포함하도록 절댓값 기준으로 정렬
+		movers = snap.sort_values(rate_col, ascending=False, key=lambda s: s.abs()).head(top_n)
+		existing = {w["code"] for w in base}
+		for _, row in movers.iterrows():
+			code = str(row["Code"]).zfill(6)
+			if code not in existing:
+				base.append({"code": code, "name": row.get("Name", code)})
+	except Exception as e:
+		log.warning("  급등락 종목 조회 실패: %s", e)
+	return base

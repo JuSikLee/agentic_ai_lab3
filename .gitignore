@@ -12,3 +12,7 @@ ENV/
 __pycache__/
 *.py[cod]
 *$py.class
+
+# Runtime logs
+*.log
+runs.jsonl

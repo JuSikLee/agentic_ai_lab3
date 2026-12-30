@@ -5,7 +5,7 @@ from datetime import datetime
 from langgraph.graph import StateGraph, START, END
 from langchain_anthropic import ChatAnthropic
 from config import (INDEX_SYMBOLS, WATCHLIST, NEWS_KEYWORDS, KAKAO_CLIENT_SECRET, SLACK_WEBHOOK_URL, KAKAO_REST_API_KEY, KAKAO_REFRESH_TOKEN)
-from market import fetch_index, fetch_stock
+from market import fetch_index, fetch_stock, expand_watchlist
 from news import fetch_news
 from formatter import serialize_for_llm, fmt, sign
 from notify import send_slack, send_kakao
@@ -41,7 +41,7 @@ def collect_indicators(state: BriefingState) -> dict:
 def check_watchlist(state: BriefingState) -> dict:
 	log.info("2) 관심 종목 점검 시작")
 	rows, errors = [], []
-	for item in WATCHLIST:
+	for item in expand_watchlist():     # 기존: for item in WATCHLIST:
 		try:
 			d = fetch_stock(item["code"])
 			d.update(item)                           # name, code 합치기
@@ -94,11 +94,18 @@ USER_TMPL = """오늘 날짜: {date}
 def write_briefing(state: BriefingState) -> dict:
 	log.info("4) 브리핑 작성 시작")
 	data = serialize_for_llm(state["indicators"], state["stocks"], state["news"])
-	res = llm.invoke([
-		{"role": "system", "content": SYSTEM},
-		{"role": "user",
-		"content": USER_TMPL.format(date=state["target_date"], data=data)},
-	])
+	try:
+		res = llm.invoke([
+			{"role": "system", "content": SYSTEM},
+			{"role": "user",
+			"content": USER_TMPL.format(date=state["target_date"], data=data)},
+		])
+	except Exception as e:
+		log.error("  브리핑 생성 실패: %s", e)
+		# 아무 알림도 없이 끝나지 않도록 실패 안내를 전송 단계로 넘긴다
+		fallback = (f"# {state['target_date']} 모닝 마켓 브리핑\n"
+					"## 한 줄 요약\n브리핑 생성에 실패했습니다. 실행 로그를 확인하세요.")
+		return {"briefing_md": fallback, "errors": [f"브리핑 생성 실패: {type(e).__name__}"]}
 	# content가 문자열/블록 리스트 어느 쪽이든 텍스트만 안전하게 추출
 	text = res.content if isinstance(res.content, str) else "".join(b.get("text", "") for b in res.content if isinstance(b, dict)
 	)
@@ -180,10 +187,12 @@ if __name__ == "__main__":
 
 ### [실행과 디버깅]
 # 디버깅용: 노드가 끝날 때마다 어떤 State가 바뀌는지 실시간으로 볼 수 있다.
-graph = build_graph()
-init = {"target_date": "2026-12-30", "indicators": {}, "stocks": [],
-		"news": [], "briefing_md": "", "errors": [], "delivery": {}}
-for event in graph.stream(init, stream_mode="updates"):
-	for node_name, update in event.items():
-		keys = list(update.keys())
-		print(f"[완료] {node_name} > 갱신된 필드: {keys}")
+def debug_stream():
+	"""디버깅용: 노드가 끝날 때마다 갱신된 State 필드를 출력"""
+	graph = build_graph()
+	init = {"target_date": datetime.now().strftime("%Y-%m-%d"),
+			"indicators": {}, "stocks": [], "news": [],
+			"briefing_md": "", "errors": [], "delivery": {}}
+	for event in graph.stream(init, stream_mode="updates"):
+		for node_name, update in event.items():
+			print(f"[완료] {node_name} > 갱신된 필드: {list(update.keys())}")
