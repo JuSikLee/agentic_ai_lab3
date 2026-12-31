@@ -1,0 +1,12 @@
+langgraph                 # 순환 그래프, 체크포인터, interrupt(휴먼 인 더 루프)
+langchain-anthropic       # ChatAnthropic - Claude 호출
+anthropic                 # langchain-anthropic 백엔드(자동 설치)
+duckdb                    # 임베디드 SQL 엔진 (httpfs 확장은 실행 시 다운로드)
+pandas                    # 데이터프레임
+matplotlib                # 차트 생성(PNG)
+jupyter-client            # KernelManager / KernelClient
+ipykernel                 # 실제 IPython 커널
+pydantic                  # Review 모델(with_structured_output)
+requests                  # Open-Meteo 과거 날씨 API 호출
+python-dotenv             # .env의 로드
+typing-extensions         # TypedDict (state.py)
